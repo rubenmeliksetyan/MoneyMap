@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { Category } from '../categories/entities/category.entity';
+import { Expense } from '../expenses/entities/expense.entity';
+import { User } from '../users/entities/user.entity';
 
 @Module({
   imports: [
@@ -14,6 +17,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         username: config.get<string>('DATABASE_USER'),
         password: config.get<string>('DATABASE_PASSWORD'),
         database: config.get<string>('DATABASE_NAME'),
+        entities: [User, Category, Expense],
         autoLoadEntities: true,
         synchronize: false,
       }),
