@@ -1,9 +1,24 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ExpenseSortField } from '../common/enums/expense-sort-field.enum';
+import { SortOrder } from '../common/enums/sort-order.enum';
 import { Category } from '../categories/entities/category.entity';
 import { CreateExpenseDto } from './dto/create-expense.dto';
+import { ListExpensesQueryDto } from './dto/list-expenses-query.dto';
 import { Expense } from './entities/expense.entity';
+
+export type PaginatedExpenses = {
+  items: Expense[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
 
 @Injectable()
 export class ExpensesService {
@@ -30,5 +45,50 @@ export class ExpensesService {
       note: dto.note ?? null,
     });
     return this.expensesRepository.save(expense);
+  }
+
+  async findAllForUser(
+    userId: string,
+    query: ListExpensesQueryDto,
+  ): Promise<PaginatedExpenses> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const sortBy = query.sortBy ?? ExpenseSortField.Date;
+    const sortOrder = query.sortOrder ?? SortOrder.Desc;
+
+    const fromDate = query.from?.slice(0, 10);
+    const toDate = query.to?.slice(0, 10);
+    if (fromDate && toDate && fromDate > toDate) {
+      throw new BadRequestException(
+        'Invalid date range: from must be before or equal to to',
+      );
+    }
+
+    const qb = this.expensesRepository
+      .createQueryBuilder('e')
+      .where('e.userId = :userId', { userId });
+
+    if (query.categoryId) {
+      qb.andWhere('e.categoryId = :categoryId', {
+        categoryId: query.categoryId,
+      });
+    }
+    if (fromDate) {
+      qb.andWhere('e.date >= :fromDate', { fromDate });
+    }
+    if (toDate) {
+      qb.andWhere('e.date <= :toDate', { toDate });
+    }
+
+    const sortColumn =
+      sortBy === ExpenseSortField.Amount ? 'e.amount' : 'e.date';
+    const order = sortOrder === SortOrder.Asc ? 'ASC' : 'DESC';
+    qb.orderBy(sortColumn, order);
+
+    const skip = (page - 1) * limit;
+    const [items, total] = await qb.skip(skip).take(limit).getManyAndCount();
+    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+
+    return { items, total, page, limit, totalPages };
   }
 }
