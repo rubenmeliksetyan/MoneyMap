@@ -16,6 +16,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { RequestUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateExpenseDto } from './dto/create-expense.dto';
+import { ExpenseSummaryQueryDto } from './dto/expense-summary-query.dto';
 import { ListExpensesQueryDto } from './dto/list-expenses-query.dto';
 import { UpdateExpenseDto } from './dto/update-expense.dto';
 import { ExpensesService } from './expenses.service';
@@ -31,6 +32,14 @@ export class ExpensesController {
     @Query() query: ListExpensesQueryDto,
   ) {
     return this.expensesService.findAllForUser(user.id, query);
+  }
+
+  @Get('summary/total')
+  summaryTotal(
+    @CurrentUser() user: RequestUser,
+    @Query() query: ExpenseSummaryQueryDto,
+  ) {
+    return this.expensesService.getTotalForUser(user.id, query);
   }
 
   @Post()

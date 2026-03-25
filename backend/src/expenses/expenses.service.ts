@@ -9,6 +9,7 @@ import { ExpenseSortField } from '../common/enums/expense-sort-field.enum';
 import { SortOrder } from '../common/enums/sort-order.enum';
 import { Category } from '../categories/entities/category.entity';
 import { CreateExpenseDto } from './dto/create-expense.dto';
+import { ExpenseSummaryQueryDto } from './dto/expense-summary-query.dto';
 import { ListExpensesQueryDto } from './dto/list-expenses-query.dto';
 import { UpdateExpenseDto } from './dto/update-expense.dto';
 import { Expense } from './entities/expense.entity';
@@ -135,5 +136,35 @@ export class ExpensesService {
     if (result.affected === 0) {
       throw new NotFoundException('Expense not found');
     }
+  }
+
+  async getTotalForUser(
+    userId: string,
+    query: ExpenseSummaryQueryDto,
+  ): Promise<{ total: string }> {
+    const fromDate = query.from.slice(0, 10);
+    const toDate = query.to.slice(0, 10);
+    if (fromDate > toDate) {
+      throw new BadRequestException(
+        'Invalid date range: from must be before or equal to to',
+      );
+    }
+
+    const qb = this.expensesRepository
+      .createQueryBuilder('e')
+      .select('COALESCE(SUM(e.amount::numeric), 0)', 'total')
+      .where('e.userId = :userId', { userId })
+      .andWhere('e.date >= :fromDate', { fromDate })
+      .andWhere('e.date <= :toDate', { toDate });
+
+    if (query.categoryId) {
+      qb.andWhere('e.categoryId = :categoryId', {
+        categoryId: query.categoryId,
+      });
+    }
+
+    const raw = await qb.getRawOne<{ total: string }>();
+    const n = Number(raw?.total ?? 0);
+    return { total: n.toFixed(2) };
   }
 }
