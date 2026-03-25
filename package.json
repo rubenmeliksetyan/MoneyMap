@@ -1,0 +1,8 @@
+{
+  "name": "moneymap",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ]
+}
