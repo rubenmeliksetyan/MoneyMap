@@ -26,7 +26,7 @@ export class UpdateExpenseDto {
   date?: string;
 
   @IsOptional()
-  @ValidateIf((_o, v) => v !== null)
+  @ValidateIf((_o: object, v: unknown) => v !== null)
   @IsString()
   @MaxLength(2000)
   note?: string | null;

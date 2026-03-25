@@ -12,6 +12,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { RequestUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -19,14 +26,30 @@ import { CreateExpenseDto } from './dto/create-expense.dto';
 import { ExpenseSummaryQueryDto } from './dto/expense-summary-query.dto';
 import { ListExpensesQueryDto } from './dto/list-expenses-query.dto';
 import { UpdateExpenseDto } from './dto/update-expense.dto';
+import { ExpenseSortField } from '../common/enums/expense-sort-field.enum';
+import { SortOrder } from '../common/enums/sort-order.enum';
 import { ExpensesService } from './expenses.service';
 
+@ApiTags('expenses')
 @Controller('expenses')
 @UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
 export class ExpensesController {
   constructor(private readonly expensesService: ExpensesService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List expenses (filters, sort, pagination)' })
+  @ApiQuery({ name: 'categoryId', required: false })
+  @ApiQuery({ name: 'from', required: false, description: 'ISO date' })
+  @ApiQuery({ name: 'to', required: false, description: 'ISO date' })
+  @ApiQuery({
+    name: 'sortBy',
+    required: false,
+    enum: ExpenseSortField,
+  })
+  @ApiQuery({ name: 'sortOrder', required: false, enum: SortOrder })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   findAll(
     @CurrentUser() user: RequestUser,
     @Query() query: ListExpensesQueryDto,
@@ -35,6 +58,10 @@ export class ExpensesController {
   }
 
   @Get('summary/total')
+  @ApiOperation({ summary: 'Total expenses for date range' })
+  @ApiQuery({ name: 'from', required: true })
+  @ApiQuery({ name: 'to', required: true })
+  @ApiQuery({ name: 'categoryId', required: false })
   summaryTotal(
     @CurrentUser() user: RequestUser,
     @Query() query: ExpenseSummaryQueryDto,
@@ -43,6 +70,7 @@ export class ExpensesController {
   }
 
   @Post()
+  @ApiOperation({ summary: 'Create expense' })
   create(
     @CurrentUser() user: RequestUser,
     @Body() dto: CreateExpenseDto,
@@ -51,6 +79,8 @@ export class ExpensesController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get expense by id' })
+  @ApiParam({ name: 'id' })
   findOne(
     @CurrentUser() user: RequestUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -59,6 +89,8 @@ export class ExpensesController {
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Update expense' })
+  @ApiParam({ name: 'id' })
   update(
     @CurrentUser() user: RequestUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -69,6 +101,8 @@ export class ExpensesController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete expense' })
+  @ApiParam({ name: 'id' })
   remove(
     @CurrentUser() user: RequestUser,
     @Param('id', ParseUUIDPipe) id: string,

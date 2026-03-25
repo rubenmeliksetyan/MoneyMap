@@ -1,13 +1,20 @@
 {
   "name": "moneymap",
   "private": true,
+  "dependencies": {
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1"
+  },
   "workspaces": [
     "frontend",
     "backend"
   ],
   "scripts": {
-    "docker:up": "docker compose up -d postgres",
+    "docker:up": "docker compose up -d",
+    "docker:up:db": "docker compose up -d postgres",
     "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f postgres"
+    "docker:logs": "docker compose logs -f",
+    "dev:backend": "npm run start:dev -w @moneymap/backend",
+    "dev:frontend": "npm run dev -w @moneymap/frontend"
   }
 }
