@@ -10,6 +10,7 @@ import { SortOrder } from '../common/enums/sort-order.enum';
 import { Category } from '../categories/entities/category.entity';
 import { CreateExpenseDto } from './dto/create-expense.dto';
 import { ListExpensesQueryDto } from './dto/list-expenses-query.dto';
+import { UpdateExpenseDto } from './dto/update-expense.dto';
 import { Expense } from './entities/expense.entity';
 
 export type PaginatedExpenses = {
@@ -90,5 +91,49 @@ export class ExpensesService {
     const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
 
     return { items, total, page, limit, totalPages };
+  }
+
+  async findOneForUser(userId: string, id: string): Promise<Expense> {
+    const expense = await this.expensesRepository.findOne({
+      where: { id, userId },
+    });
+    if (!expense) {
+      throw new NotFoundException('Expense not found');
+    }
+    return expense;
+  }
+
+  async updateForUser(
+    userId: string,
+    id: string,
+    dto: UpdateExpenseDto,
+  ): Promise<Expense> {
+    const expense = await this.findOneForUser(userId, id);
+    if (dto.categoryId !== undefined) {
+      const category = await this.categoriesRepository.findOne({
+        where: { id: dto.categoryId },
+      });
+      if (!category) {
+        throw new NotFoundException('Category not found');
+      }
+      expense.categoryId = dto.categoryId;
+    }
+    if (dto.amount !== undefined) {
+      expense.amount = dto.amount.toFixed(2);
+    }
+    if (dto.date !== undefined) {
+      expense.date = dto.date.slice(0, 10);
+    }
+    if (dto.note !== undefined) {
+      expense.note = dto.note;
+    }
+    return this.expensesRepository.save(expense);
+  }
+
+  async removeForUser(userId: string, id: string): Promise<void> {
+    const result = await this.expensesRepository.delete({ id, userId });
+    if (result.affected === 0) {
+      throw new NotFoundException('Expense not found');
+    }
   }
 }
