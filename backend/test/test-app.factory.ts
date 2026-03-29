@@ -3,6 +3,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { GlobalExceptionFilter } from '../src/common/filters/global-exception.filter';
+import { validationPipeOptions } from '../src/common/validation/validation-pipe.options';
 import { AuthModule } from '../src/auth/auth.module';
 import { CategoriesModule } from '../src/categories/categories.module';
 import { Category } from '../src/categories/entities/category.entity';
@@ -44,15 +46,9 @@ export async function createTestApp(): Promise<{
   }).compile();
 
   const app = moduleFixture.createNestApplication();
+  app.useGlobalFilters(new GlobalExceptionFilter());
   app.enableCors({ origin: true, credentials: true });
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      transformOptions: { enableImplicitConversion: true },
-    }),
-  );
+  app.useGlobalPipes(new ValidationPipe(validationPipeOptions));
   await app.init();
   return { app, module: moduleFixture };
 }

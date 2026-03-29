@@ -88,4 +88,22 @@ describe('Auth (e2e)', () => {
       .expect(200);
     expect(res.body.email).toBe('me@example.com');
   });
+
+  it('returns structured validation errors for invalid register payload', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: 'not-email', password: 'short' })
+      .expect(400);
+    expect(res.body).toMatchObject({
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+      message: 'Validation failed',
+    });
+    expect(Array.isArray(res.body.errors)).toBe(true);
+    expect(res.body.errors.length).toBeGreaterThan(0);
+    expect(res.body.errors[0]).toMatchObject({
+      field: expect.any(String),
+      messages: expect.any(Array),
+    });
+  });
 });
